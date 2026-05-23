@@ -1,0 +1,131 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Registered citizen or admin user profile",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Unique user ID from Firebase Auth"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Full name of the user"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Email address of the user"
+        },
+        "whatsapp": {
+          "type": "string",
+          "description": "WhatsApp phone number of the user with area code"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["citizen", "admin"],
+          "description": "User access level"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Profile creation timestamp"
+        }
+      },
+      "required": ["uid", "fullName", "email", "whatsapp", "role", "createdAt"]
+    },
+    "Report": {
+      "title": "Urban Report",
+      "description": "Urban problem report registered by a citizen",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique report ID"
+        },
+        "protocol": {
+          "type": "string",
+          "description": "Formatted report tracking protocol (e.g., IGA-2026-XXXX)"
+        },
+        "userId": {
+          "type": "string",
+          "description": "UID of the citizen who reported it"
+        },
+        "userName": {
+          "type": "string",
+          "description": "Name of the reporter"
+        },
+        "userWhatsapp": {
+          "type": "string",
+          "description": "WhatsApp contact of the reporter"
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of the issue"
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "URL to the uploaded photo of the issue"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["entulho", "lampada", "buraco", "lixo", "vazamento", "esgoto", "outros"],
+          "description": "Category of the urban issue"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["recebido", "analise", "andamento", "resolvido"],
+          "description": "Current resolution status"
+        },
+        "latitude": {
+          "type": "number",
+          "description": "Latitude coordinate of the issue location"
+        },
+        "longitude": {
+          "type": "number",
+          "description": "Longitude coordinate of the issue location"
+        },
+        "address": {
+          "type": "string",
+          "description": "Human-readable address or description of location"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when report was created"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when report was last modified"
+        }
+      },
+      "required": [
+        "id",
+        "protocol",
+        "userId",
+        "userName",
+        "userWhatsapp",
+        "description",
+        "category",
+        "status",
+        "latitude",
+        "longitude",
+        "address",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "User profiles indexed by UID"
+    },
+    "reports/{reportId}": {
+      "schema": "Report",
+      "description": "Urban issue reports indexed by report ID"
+    }
+  }
+}

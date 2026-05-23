@@ -1,0 +1,87 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Common helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function getUserRole(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data.role;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        getUserRole(request.auth.uid) == 'admin' ||
+        request.auth.token.email == 'admin@igarassu.pe.gov.br'
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation for User documents
+    function isValidUser(data) {
+      return data.uid is string && data.uid.size() <= 128
+          && data.fullName is string && data.fullName.size() <= 128
+          && data.email is string && data.email.size() <= 128
+          && data.whatsapp is string && data.whatsapp.size() <= 32
+          && data.role in ['citizen', 'admin'];
+    }
+
+    // Validation for Report documents
+    function isValidReport(data) {
+      return data.id is string && data.id.size() <= 128
+          && data.protocol is string && data.protocol.size() <= 64
+          && data.userId is string && data.userId.size() <= 128
+          && data.userName is string && data.userName.size() <= 128
+          && data.userWhatsapp is string && data.userWhatsapp.size() <= 32
+          && data.description is string && data.description.size() <= 2000
+          && data.photoUrl is string && data.photoUrl.size() <= 2000
+          && data.category in ['entulho', 'lampada', 'buraco', 'lixo', 'vazamento', 'esgoto', 'outros']
+          && data.status in ['recebido', 'analise', 'andamento', 'resolvido']
+          && data.latitude is number
+          && data.longitude is number
+          && data.address is string && data.address.size() <= 512;
+    }
+
+    // Collection: Users
+    match /users/{userId} {
+      allow get: if isSignedIn();
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isOwner(userId) && isValidUser(incoming()) && (incoming().role == 'citizen' || request.auth.token.email == 'admin@igarassu.pe.gov.br'); 
+      allow update: if isSignedIn() && (isAdmin() || (isOwner(userId) && isValidUser(incoming()) && incoming().role == existing().role)); 
+      allow delete: if isAdmin();
+    }
+
+    // Collection: Reports
+    match /reports/{reportId} {
+      allow read: if true;
+      allow create: if isSignedIn() && isValidReport(incoming()) && incoming().userId == request.auth.uid;
+      allow update: if isSignedIn() && (
+        isAdmin() || 
+        (isOwner(existing().userId) && isValidReport(incoming()) && incoming().status == existing().status && incoming().userId == existing().userId)
+      );
+      allow delete: if isAdmin();
+    }
+  }
+}
